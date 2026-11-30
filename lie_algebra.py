@@ -130,6 +130,12 @@ def se3_wedge(se3_trans: torch.Tensor) -> torch.Tensor:
     
     return T
 
+def se3_vee(wedge: torch.Tensor) -> torch.Tensor:
+    # used ChatGPT to help me determine the difference between so3_vee and se3_vee
+    if wedge.dim() == 2:
+        wedge = wedge.unsqueeze(0)
+    return wedge[:, [0, 1, 2, 2, 0, 1], [3, 3, 3, 1, 2, 0]]
+
 def se3_curlywedge(se3_trans: torch.Tensor) -> torch.Tensor:
     if se3_trans.dim() == 1:
         se3_trans = se3_trans.unsqueeze(0)
