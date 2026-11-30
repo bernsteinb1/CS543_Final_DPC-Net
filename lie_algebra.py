@@ -29,13 +29,6 @@ def so3_vee(wedge: torch.Tensor) -> torch.Tensor:
         wedge = wedge.unsqueeze(0)
     return wedge[:, [2, 0, 1], [1, 2, 0]]
 
-def se3_vee(wedge: torch.Tensor) -> torch.Tensor:
-    # used ChatGPT to help me determine the difference between so3_vee and se3_vee
-    if wedge.dim() == 2:
-        wedge = wedge.unsqueeze(0)
-    return wedge[:, [0, 1, 2, 2, 0, 1], [3, 3, 3, 1, 2, 0]]
-
-
 def so3_exp(rots: torch.Tensor) -> torch.Tensor:
     if rots.dim() == 1:
         rots = rots.unsqueeze(0)
@@ -136,6 +129,12 @@ def se3_wedge(se3_trans: torch.Tensor) -> torch.Tensor:
     T[:, 0:3, 3] = se3_trans[:, :3]
     
     return T
+
+def se3_vee(wedge: torch.Tensor) -> torch.Tensor:
+    # used ChatGPT to help me determine the difference between so3_vee and se3_vee
+    if wedge.dim() == 2:
+        wedge = wedge.unsqueeze(0)
+    return wedge[:, [0, 1, 2, 2, 0, 1], [3, 3, 3, 1, 2, 0]]
 
 def se3_curlywedge(se3_trans: torch.Tensor) -> torch.Tensor:
     if se3_trans.dim() == 1:
