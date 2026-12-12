@@ -43,6 +43,5 @@ class DPCNet(nn.Module):
         x = torch.concat((x, x2), 1)
         
         y = self.cnn_out(x)
-        # TODO May need to do a reshape here
-        return y
+        return y.reshape((-1, 6))
         
