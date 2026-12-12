@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from equations import equation_3 as g
+from equations import pose_correction_error as g
 
 class SE3Loss(nn.Module):
     def __init__(self):
