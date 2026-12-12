@@ -1,7 +1,7 @@
 import torch
 from lie_algebra import *
 
-def equation_1(true_motion, estimated_motion):
+def compute_correction(true_motion, estimated_motion):
     """Implementation of equation 1, which computes a correction given a true transformation and a predicted one
 
     Args:
@@ -32,7 +32,7 @@ def pose_correction_error(cnn_output, T_star):
     return se3_log(residual)
 
 def compute_covariance(T_star):
-    """Computes covariance over the six dimensions in the lie algebra
+    """Implementation of equation 5. Computes covariance over the six dimensions in the lie algebra
 
     Args:
         T_star (_type_): a tensor of corrections based on the training set
@@ -67,6 +67,29 @@ def lie_algebra_coordinate_finder(T_star):
     xi_mean = xi_tensor.mean(dim = 0)
     return xi_tensor, xi_mean
 
+
+def gradient_of_error(xi_tensor):
+    # EQUATION 10
+    return lie_algebra.se3_l_jacobian_inv(-1 * xi_tensor)
+
+
+def gradient_of_pose_correction_error(pose_correction_error, xi):
+    # EQUATION 14
+    return lie_algebra.se3_l_jacobian_inv(pose_correction_error) @ lie_algebra.se3_l_jacobian(xi)
+
+def loss_pose_correction_so3(error, covariance):
+    # EQUATION 17
+    inv_covariance = torch.linalg.inv(covariance)
+    loss = 0.5 * ((error @ inv_covariance) * error).sum(dim = 1)
+    return loss.mean()
+
+def pose_correction_error_so3(cnn_output, T_star):
+    # EQUATION 18
+    exponential_output = lie_algebra.se3_exp(cnn_output)
+    inv_transformation = torch.linalg.inv(T_star)
+    matrix_product = exponential_output @ inv_transformation
+    log_output = lie_algebra.se3_log(matrix_product)    
+    return log_output
 
 def gradient_of_error(xi_tensor):
     # EQUATION 10
