@@ -117,6 +117,3 @@ def pose_correction_error_so3(cnn_output, T_star):
     log_output = se3_log(matrix_product)    
     return log_output
 
-def gradient_of_error(xi_tensor):
-    # EQUATION 10
-    return se3_l_jacobian_inv(-1 * xi_tensor)
