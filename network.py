@@ -34,7 +34,6 @@ class DPCNet(nn.Module):
                        nn.Conv2d(6, 6, kernel_size=(1, 2), stride=2, padding=0)
                        )
         
-        # TODO implement custom output layer
         
     def forward(self, img_1, img_2):
         x = self.cnn1(img_1)
