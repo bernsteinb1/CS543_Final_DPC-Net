@@ -12,17 +12,17 @@ class DPCNet(nn.Module):
     def __init__(self):
         super().__init__()
         # TODO OG code uses one CNN, but paper implies 2 distinct CNNs here. Must decide which
-        self.cnn1 = nn.Sequential(
+        self.cnn = nn.Sequential(
                     conv_layer(6, 64, 2),
                     conv_layer(64, 64, 2),
                     conv_layer(64, 128, 1),
                 )
         
-        self.cnn2 = nn.Sequential(
-                    conv_layer(6, 64, 2),
-                    conv_layer(64, 64, 2),
-                    conv_layer(64, 128, 1),
-                )
+        # self.cnn2 = nn.Sequential(
+        #             conv_layer(6, 64, 2),
+        #             conv_layer(64, 64, 2),
+        #             conv_layer(64, 128, 1),
+        #         )
         
         self.cnn_out = nn.Sequential(
                        conv_layer(256, 256),
@@ -33,11 +33,13 @@ class DPCNet(nn.Module):
                        conv_layer(4096, 6),
                        nn.Conv2d(6, 6, kernel_size=(1, 2), stride=2, padding=0)
                        )
+        nn.init.zeros_(self.cnn_out[-1].weight)
+        nn.init.zeros_(self.cnn_out[-1].bias)
         
         
     def forward(self, img_1, img_2):
-        x = self.cnn1(img_1)
-        x2 = self.cnn2(img_2)
+        x = self.cnn(img_1)
+        x2 = self.cnn(img_2)
         
         x = torch.concat((x, x2), 1)
         
