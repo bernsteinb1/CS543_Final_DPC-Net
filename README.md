@@ -30,3 +30,7 @@ at gap 4 and 00 is reserved for testing. Each input stacks left and right
 RGB in [0, 1] at 400 × 120 pixels. For each interval, compose ground truth
 and estimated motions separately, then compute truth times inverse estimate.
 The SE(3) loss uses covariance estimated only from training targets.
+
+# Evaluate DPC-Net to Determine m-ATE, c-ATE, and Segment Error
+
+Standard Usage: python evaluate.py --checkpoint checkpoints/best.pt
