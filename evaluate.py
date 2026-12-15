@@ -77,6 +77,12 @@ def report(folder, name, truth, poses, stride=1):
     mean, cumulative, segments = metrics(truth, poses, stride)
     print(f"{name} m-ATE {mean[0]:.2f} m, {mean[1]:.2f} deg | "
           f"final c-ATE {cumulative[-1, 0]:.2f} m, {cumulative[-1, 1]:.2f} deg")
+    if segments:
+        mean_translation = sum(s[2] for s in segments) / len(segments)
+        mean_rotation = sum(s[3] for s in segments) / len(segments)
+        print(f"{name} Mean Segment Error: "
+              f"{mean_translation:.2f}% translation, "
+              f"{mean_rotation * 1000:.2f} millideg/m rotation")
     with (folder / f"{name}_cate.csv").open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["frame", "translation_m", "rotation_deg"])

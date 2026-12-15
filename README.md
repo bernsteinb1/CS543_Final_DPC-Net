@@ -34,3 +34,9 @@ The SE(3) loss uses covariance estimated only from training targets.
 # Evaluate DPC-Net to Determine m-ATE, c-ATE, and Segment Error
 
 Standard Usage: python evaluate.py --checkpoint checkpoints/best.pt
+
+# Generating evaluation figures after evaluating
+
+If you change the experiment and want to use a new best model for a new test sequence, make sure to run evaluate.py with the new model to overwrite the csv files before running the following standard usage.
+
+Standard usage: python graphing/evaluation.py

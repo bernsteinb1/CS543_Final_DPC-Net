@@ -1,0 +1,54 @@
+"""Recreate Figure 5(a–b) from evaluate.py's sequence 00, gap 4 CSVs."""
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+OUTPUT = Path(__file__).resolve().parent / "graphs"
+DATA = OUTPUT.parents[1] / "evaluation" / "00"
+
+
+def plot_errors(kind, title, xlabel, columns):
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3.4))
+    fig.subplots_adjust(left=.105, right=.98, bottom=.29, top=.77, wspace=.4)
+    fig.suptitle(f"Sequence 00 — {title}", fontsize=14, weight="bold")
+    cumulative = kind == "cate"
+    for model, label, color, marker in [
+        ("vo", "VO", "#2463a2", "o"),
+        ("dpc", "VO + DPC-Net (pose)", "#c44916", "s"),
+    ]:
+        data = np.genfromtxt(DATA / f"{model}_direct_gap4_{kind}.csv",
+                             delimiter=",", names=True)
+        x = data["frame" if cumulative else "length_m"]
+        for ax, (field, ylabel) in zip(axes, columns):
+            ax.plot(x, data[field], label=label, color=color, lw=2,
+                    marker=None if cumulative else marker, markersize=4)
+            ax.set_ylabel(ylabel)
+    metric = "Cumulative Error Norm" if cumulative else "error"
+    for ax, component in zip(axes, ["Translational", "Rotational"]):
+        ax.set_title(f"{component} {metric}", fontsize=11)
+        ax.set_xlabel(xlabel)
+        ax.grid(color="#dee3eb", linewidth=.7)
+        ax.spines[["top", "right"]].set_visible(False)
+        if cumulative:
+            ax.set_xlim(left=0)
+            ax.set_ylim(bottom=0)
+            ax.yaxis.set_major_formatter("{x:,.0f}")
+        else:
+            ax.set_xticks(x)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
+               ncol=2, frameon=False)
+    for extension in ("svg", "pdf", "png"):
+        fig.savefig(OUTPUT / f"sequence_00_{kind}.{extension}", dpi=300)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    OUTPUT.mkdir(exist_ok=True)
+    plot_errors("cate", "Cumulative Errors", "Timestep",
+                [("translation_m", "Cumulative Error Norm (m)"),
+                 ("rotation_deg", "Cumulative Error Norm (deg)")])
+    plot_errors("segments", "Segment Errors", "Segment length (m)",
+                [("translation_percent", "Average error (%)"),
+                 ("rotation_deg_per_m", "Average error (deg/m)")])
