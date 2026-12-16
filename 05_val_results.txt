@@ -1,4 +1,3 @@
-cuda | 40746 training pairs | 2757 validation pairs
 Epoch 1 | train -0.339181 | validation -0.349076
 Epoch 2 | train -0.365129 | validation -0.373781
 Epoch 3 | train -0.381629 | validation -0.408991
