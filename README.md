@@ -35,8 +35,17 @@ The SE(3) loss uses covariance estimated only from training targets.
 
 Standard Usage: python evaluate.py --checkpoint checkpoints/best.pt
 
-# Generating evaluation figures after evaluating
+## Generate evaluation figures
 
-If you change the experiment and want to use a new best model for a new test sequence, make sure to run evaluate.py with the new model to overwrite the csv files before running the following standard usage.
+Use the same two-digit `--seq` value for evaluation and plotting. Both scripts
+default to `00`. For example, to evaluate and plot sequence `02`, run
 
-Standard usage: python graphing/evaluation.py
+```bash
+python evaluate.py --seq 02 --checkpoint checkpoints/02_val_best.pt
+python graphing/evaluation.py --seq 02
+```
+
+The graphing script reads the gap-4 CSVs in `evaluation/02/` and includes
+the original DPC-Net curves when its CSVs are present. It saves
+`sequence_02_cate` and `sequence_02_segments` in `graphing/graphs/` as PNG,
+PDF, and SVG files. Figures for other sequences are preserved.

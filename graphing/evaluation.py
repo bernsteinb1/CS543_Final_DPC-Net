@@ -1,4 +1,5 @@
-"""Recreate Figure 5(a–b) from evaluate.py's sequence 00, gap 4 CSVs."""
+"""Plot cumulative and segment errors from evaluate.py's gap 4 CSVs."""
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -6,22 +7,23 @@ import numpy as np
 
 
 OUTPUT = Path(__file__).resolve().parent / "graphs"
-DATA = OUTPUT.parents[1] / "evaluation" / "00"
+DATA = OUTPUT.parents[1] / "evaluation"
 
 
-def plot_errors(kind, title, xlabel, columns):
+def plot_errors(kind, title, xlabel, columns, seq="00"):
+    folder = DATA / seq
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.4))
     fig.subplots_adjust(left=.105, right=.98, bottom=.29, top=.77, wspace=.4)
-    fig.suptitle(f"Sequence 00 — {title}", fontsize=14, weight="bold")
+    fig.suptitle(f"Sequence {seq} — {title}", fontsize=14, weight="bold")
     cumulative = kind == "cate"
     for model, label, color, marker in [
         ("vo", "VO", "#2463a2", "o"),
         ("dpc", "Our DPC-Net", "#c44916", "s"),
         ("original", "Original DPC-Net", "#298047", "^"),
     ]:
-        if model == "original" and not (DATA / f"original_direct_gap4_{kind}.csv").exists():
+        if model == "original" and not (folder / f"original_direct_gap4_{kind}.csv").exists():
             continue
-        data = np.genfromtxt(DATA / f"{model}_direct_gap4_{kind}.csv",
+        data = np.genfromtxt(folder / f"{model}_direct_gap4_{kind}.csv",
                              delimiter=",", names=True)
         x = data["frame" if cumulative else "length_m"]
         for ax, (field, ylabel) in zip(axes, columns):
@@ -43,15 +45,18 @@ def plot_errors(kind, title, xlabel, columns):
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
                ncol=3, frameon=False)
     for extension in ("svg", "pdf", "png"):
-        fig.savefig(OUTPUT / f"sequence_00_{kind}.{extension}", dpi=300)
+        fig.savefig(OUTPUT / f"sequence_{seq}_{kind}.{extension}", dpi=300)
     plt.close(fig)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seq", default="00", help="KITTI sequence ID (default: 00)")
+    args = parser.parse_args()
     OUTPUT.mkdir(exist_ok=True)
     plot_errors("cate", "Cumulative Errors", "Timestep",
                 [("translation_m", "Cumulative Error Norm (m)"),
-                 ("rotation_deg", "Cumulative Error Norm (deg)")])
+                 ("rotation_deg", "Cumulative Error Norm (deg)")], seq=args.seq)
     plot_errors("segments", "Segment Errors", "Segment length (m)",
                 [("translation_percent", "Average error (%)"),
-                 ("rotation_deg_per_m", "Average error (deg/m)")])
+                 ("rotation_deg_per_m", "Average error (deg/m)")], seq=args.seq)
