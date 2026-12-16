@@ -10,7 +10,7 @@ odometry color archive. The expected paths include
 ```bash
 python -m pip install -r requirements.txt
 unzip -n ~/Downloads/data_odometry_color.zip -d data/kitti
-python train.py --batch-size 4 --lr 1e-5 --epochs 30
+python train.py --batch-size 64 --lr 1e-5 --epochs 30
 ```
 
 Use `--root /path/to/dataset` if the directory containing `sequences` is elsewhere.

@@ -65,9 +65,37 @@ def predict(args):
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = DPCNet()
-    model.load_state_dict(torch.load(args.checkpoint, map_location="cpu", weights_only=True)["model"])
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    dataset = KittiCorrections
+    if args.original:
+        import numpy as np
+        from PIL import Image
+
+        config = checkpoint["train_config"]
+        transforms = config["img_transforms"]
+        mean = torch.tensor(transforms["mean"] * 2)[:, None, None]
+        std = torch.tensor(transforms["std"] * 2)[:, None, None]
+
+        class OriginalKitti(KittiCorrections):
+            @staticmethod
+            def stereo(folder, frame):
+                images = []
+                for camera in ("image_2", "image_3"):
+                    with Image.open(folder / camera / f"{frame:06d}.png") as image:
+                        # PIL takes (width, height). The final convolution needs width 400.
+                        rgb = image.convert("RGB").resize(config["img_dims"], Image.Resampling.BILINEAR)
+                        images.append(torch.from_numpy(np.array(rgb)))
+                stereo = torch.cat(images, dim=2).permute(2, 0, 1).float() / 255
+                return (stereo - mean) / std
+
+        dataset = OriginalKitti
+        model.load_state_dict({k.replace("concat_net.", "cnn_out."): v
+                               for k, v in checkpoint["state_dict"].items()})
+    else:
+        model.load_state_dict(checkpoint["model"])
+    del checkpoint
     model.to(device).eval()
-    data = KittiCorrections(args.root, [args.seq], [args.gap])
+    data = dataset(args.root, [args.seq], [args.gap])
     windows = Subset(data, range(0, len(data), args.gap))
     return torch.cat([model(a.to(device), b.to(device)).cpu().double()
                       for a, b, _ in DataLoader(windows, batch_size=args.batch_size)])
@@ -99,12 +127,15 @@ def main():
     parser.add_argument("--seq", default="00")
     parser.add_argument("--root", type=Path, default=Path("data/kitti/dataset"))
     parser.add_argument("--checkpoint", type=Path, help="Also evaluate DPC-Net")
+    parser.add_argument("--original", action="store_true", help="Use original DPC-Net checkpoint and preprocessing")
     # validation and testing both use frame separations of 4
     parser.add_argument("--gap", type=int, default=4)
     parser.add_argument("--batch-size", type=int, default=64)
     # directory where evaluation results are saved
     parser.add_argument("--output", type=Path, default=Path("evaluation"))
     args = parser.parse_args()
+    if args.original and not args.checkpoint:
+        parser.error("--original requires --checkpoint")
     if args.gap < 1:
         parser.error("--gap must be positive")
     folder = args.output / args.seq
@@ -114,10 +145,12 @@ def main():
                 for kind in ("true", "predicted")]
     truth = integrate(true)
     keyframes = integrate(vo)[::args.gap]
-    report(folder, f"vo_direct_gap{args.gap}", truth, keyframes, args.gap)
+    if not args.original:
+        report(folder, f"vo_direct_gap{args.gap}", truth, keyframes, args.gap)
     if args.checkpoint:
         corrected = direct_poses(keyframes, predict(args))
-        report(folder, f"dpc_direct_gap{args.gap}", truth, corrected, args.gap)
+        name = "original" if args.original else "dpc"
+        report(folder, f"{name}_direct_gap{args.gap}", truth, corrected, args.gap)
 
 
 if __name__ == "__main__":

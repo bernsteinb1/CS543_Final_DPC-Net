@@ -16,8 +16,11 @@ def plot_errors(kind, title, xlabel, columns):
     cumulative = kind == "cate"
     for model, label, color, marker in [
         ("vo", "VO", "#2463a2", "o"),
-        ("dpc", "VO + DPC-Net (pose)", "#c44916", "s"),
+        ("dpc", "Our DPC-Net", "#c44916", "s"),
+        ("original", "Original DPC-Net", "#298047", "^"),
     ]:
+        if model == "original" and not (DATA / f"original_direct_gap4_{kind}.csv").exists():
+            continue
         data = np.genfromtxt(DATA / f"{model}_direct_gap4_{kind}.csv",
                              delimiter=",", names=True)
         x = data["frame" if cumulative else "length_m"]
@@ -38,7 +41,7 @@ def plot_errors(kind, title, xlabel, columns):
         else:
             ax.set_xticks(x)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
-               ncol=2, frameon=False)
+               ncol=3, frameon=False)
     for extension in ("svg", "pdf", "png"):
         fig.savefig(OUTPUT / f"sequence_00_{kind}.{extension}", dpi=300)
     plt.close(fig)
