@@ -10,9 +10,9 @@ OUTPUT = Path(__file__).resolve().parent / "graphs"
 DATA = OUTPUT.parents[1] / "evaluation"
 
 
-def plot_errors(kind, title, xlabel, columns, seq="00"):
+def plot_errors(fig, kind, title, xlabel, columns, seq="00"):
     folder = DATA / seq
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.4))
+    axes = fig.subplots(1, 2)
     fig.subplots_adjust(left=.105, right=.98, bottom=.29, top=.77, wspace=.4)
     fig.suptitle(f"Sequence {seq} — {title}", fontsize=14, weight="bold")
     cumulative = kind == "cate"
@@ -44,9 +44,6 @@ def plot_errors(kind, title, xlabel, columns, seq="00"):
             ax.set_xticks(x)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
                ncol=3, frameon=False)
-    for extension in ("svg", "pdf", "png"):
-        fig.savefig(OUTPUT / f"sequence_{seq}_{kind}.{extension}", dpi=300)
-    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -54,9 +51,14 @@ if __name__ == "__main__":
     parser.add_argument("--seq", default="00", help="KITTI sequence ID (default: 00)")
     args = parser.parse_args()
     OUTPUT.mkdir(exist_ok=True)
-    plot_errors("cate", "Cumulative Errors", "Timestep",
+    fig = plt.figure(figsize=(16, 3.4))
+    left, right = fig.subfigures(1, 2)
+    plot_errors(left, "cate", "Cumulative Errors", "Timestep",
                 [("translation_m", "Cumulative Error Norm (m)"),
                  ("rotation_deg", "Cumulative Error Norm (deg)")], seq=args.seq)
-    plot_errors("segments", "Segment Errors", "Segment length (m)",
+    plot_errors(right, "segments", "Segment Errors", "Segment length (m)",
                 [("translation_percent", "Average error (%)"),
                  ("rotation_deg_per_m", "Average error (deg/m)")], seq=args.seq)
+    for extension in ("svg", "pdf", "png"):
+        fig.savefig(OUTPUT / f"sequence_{args.seq}.{extension}", dpi=300)
+    plt.close(fig)
